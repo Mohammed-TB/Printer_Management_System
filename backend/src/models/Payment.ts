@@ -2,6 +2,7 @@ import { Schema, model, Document, Types } from "mongoose";
 import type { PaymentMethod } from "./types";
 
 export interface IPayment extends Document {
+  id: string;
   orderId: Types.ObjectId;
   amount: number;
   method: PaymentMethod;

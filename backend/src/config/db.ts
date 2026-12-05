@@ -1,32 +1,50 @@
 import mongoose from "mongoose";
+import { env } from "./env";
+import { logger } from "../utils/logger";
 
-// إنشاء اتصال MongoDB Atlas بقاعدة بيانات Tadreeb.
-const connectDatabase = async (): Promise<void> => {
+/**
+ * يتصل بقاعدة البيانات.
+ * يرمي خطأً إذا فشل الاتصال (ليوقف server.ts التشغيل).
+ */
+export async function connectDatabase(): Promise<void> {
+  mongoose.set("strictQuery", true);
+
+  // أحداث الاتصال (لمراقبة الحالة بعد البدء)
+  mongoose.connection.on("connected", () => {
+    logger.info(`MongoDB connected: ${mongoose.connection.name}`);
+  });
+
+  mongoose.connection.on("error", (err) => {
+    logger.error("MongoDB connection error", { error: err.message });
+  });
+
+  mongoose.connection.on("disconnected", () => {
+    logger.warn("MongoDB disconnected");
+  });
+
   try {
-    // قراءة رابط الاتصال من متغيرات البيئة.
-    const mongoUri = process.env.MONGODB_URI;
-
-    // التأكد من وجود رابط الاتصال.
-    if (!mongoUri) {
-      throw new Error("MONGODB_URI is missing from environment variables");
-    }
-
-    // الاتصال بقاعدة البيانات المطلوبة.
-    await mongoose.connect(mongoUri, {
-      dbName: "institutes_app",
-    });
-
-    // عرض رسالة نجاح الاتصال واسم قاعدة البيانات.
-    console.log("MongoDB Atlas connected successfully");
-    console.log(`Database: ${mongoose.connection.name}`);
+    // dbName موجود داخل MONGODB_URI نفسه (مثل: .../print_shop)
+    await mongoose.connect(env.mongoUri);
   } catch (error) {
-    // طباعة تفاصيل الخطأ عند فشل الاتصال.
-    console.error("MongoDB connection failed:", error);
-
-    // تمرير الخطأ إلى server.ts لإيقاف تشغيل الخادم.
+    logger.error("MongoDB connection failed", {
+      error: (error as Error).message,
+    });
     throw error;
   }
-};
+}
 
-// تصدير الدالة لاستخدامها عند تشغيل الخادم.
-export default connectDatabase;
+/**
+ * يغلق الاتصال بأمان.
+ * يُستخدم في graceful shutdown.
+ */
+export async function disconnectDatabase(): Promise<void> {
+  try {
+    await mongoose.disconnect();
+    logger.info("MongoDB disconnected gracefully");
+  } catch (error) {
+    logger.error("Error while disconnecting MongoDB", {
+      error: (error as Error).message,
+    });
+    throw error;
+  }
+}

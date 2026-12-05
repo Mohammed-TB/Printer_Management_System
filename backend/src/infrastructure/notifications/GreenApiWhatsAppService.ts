@@ -6,6 +6,7 @@ import {
   SendWhatsAppResult,
 } from "./INotificationService";
 import { logger } from "../../utils/logger";
+import { stripPhoneDigits, hasPlausibleLength } from "../../utils/phone";
 
 export class GreenApiWhatsAppService implements INotificationService {
   private readonly baseUrl: string;
@@ -55,9 +56,7 @@ export class GreenApiWhatsAppService implements INotificationService {
    * يتوقع رقماً بصيغة دولية (مثل 967771234567).
    */
   private normalizePhone(raw: string): string | null {
-    const digits = raw.replace(/\D/g, "");
-    // الحد الأدنى المعقول: 10 أرقام
-    if (digits.length < 10) return null;
-    return digits;
+    if (!hasPlausibleLength(raw)) return null;
+    return stripPhoneDigits(raw);
   }
 }

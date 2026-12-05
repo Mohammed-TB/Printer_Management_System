@@ -1,10 +1,20 @@
-export const logger = {
-  error(message: string, context?: unknown): void {
-    if (context === undefined) {
-      console.error(message);
-      return;
-    }
+type LogLevel = "info" | "warn" | "error" | "debug";
 
-    console.error(message, context);
+function log(level: LogLevel, message: string, meta?: unknown): void {
+  const timestamp = new Date().toISOString();
+  const prefix = `[${timestamp}] [${level.toUpperCase()}]`;
+  if (meta !== undefined) {
+    console.log(prefix, message, meta);
+  } else {
+    console.log(prefix, message);
+  }
+}
+
+export const logger = {
+  info: (msg: string, meta?: unknown) => log("info", msg, meta),
+  warn: (msg: string, meta?: unknown) => log("warn", msg, meta),
+  error: (msg: string, meta?: unknown) => log("error", msg, meta),
+  debug: (msg: string, meta?: unknown) => {
+    if (process.env.NODE_ENV !== "production") log("debug", msg, meta);
   },
 };

@@ -1,11 +1,7 @@
-import {
-  S3Client,
-  PutObjectCommand,
-  DeleteObjectCommand,
-} from "@aws-sdk/client-s3";
+import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
 import { extname } from "path";
-import { env } from "../../config/env";
+import { r2Client, r2Config } from "../../config/cloudflare";
 import {
   IFileStorage,
   UploadFileInput,
@@ -13,22 +9,9 @@ import {
 } from "./IFileStorage";
 
 export class CloudflareR2Storage implements IFileStorage {
-  private readonly client: S3Client;
-  private readonly bucket: string;
-  private readonly publicUrl: string;
-
-  constructor() {
-    this.client = new S3Client({
-      region: "auto",
-      endpoint: `https://${env.r2.accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId: env.r2.accessKeyId,
-        secretAccessKey: env.r2.secretAccessKey,
-      },
-    });
-    this.bucket = env.r2.bucketName;
-    this.publicUrl = env.r2.publicUrl.replace(/\/$/, "");
-  }
+  private readonly client = r2Client;
+  private readonly bucket = r2Config.bucketName;
+  private readonly publicUrl = r2Config.publicUrl;
 
   async upload(input: UploadFileInput): Promise<UploadFileResult> {
     const folder = (input.folder ?? "misc").replace(/^\/|\/$/g, "");
@@ -41,7 +24,6 @@ export class CloudflareR2Storage implements IFileStorage {
         Key: storageKey,
         Body: input.buffer,
         ContentType: input.mimeType,
-        // R2 لا يدعم ACL، والوصول يُضبط عبر bucket policy
       }),
     );
 

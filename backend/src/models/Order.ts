@@ -2,6 +2,7 @@ import { Schema, model, Document, Types } from "mongoose";
 import type { OrderStatus, PaymentStatus, DeliveryMethod } from "./types";
 
 export interface IOrder extends Document {
+  id: string;
   customerId: Types.ObjectId;
   status: OrderStatus;
 

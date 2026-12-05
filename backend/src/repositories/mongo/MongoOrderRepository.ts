@@ -8,6 +8,7 @@ import {
   FinalFeesUpdate,
 } from "../IOrderRepository";
 import type { OrderStatus } from "../../models/types";
+import { normalizePagination } from "../../utils/pagination";
 
 export class MongoOrderRepository implements IOrderRepository {
   async create(data: CreateOrderData): Promise<IOrder> {
@@ -26,9 +27,10 @@ export class MongoOrderRepository implements IOrderRepository {
   }
 
   async findMany(filters: OrderListFilters): Promise<OrderListResult> {
-    const page = Math.max(1, filters.page ?? 1);
-    const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = normalizePagination({
+      page: filters.page,
+      limit: filters.limit,
+    });
 
     const query: Record<string, any> = {};
     if (filters.customerId) query.customerId = filters.customerId;
